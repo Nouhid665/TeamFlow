@@ -1,0 +1,11 @@
+// main.scss
+@use "./variables" as *;
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: $bg;
+  font-family: system-ui, sans-serif;
+  color: $text;
+}

@@ -1,0 +1,6 @@
+// _mixins.scss
+@mixin respond($breakpoint) {
+  @media (min-width: $breakpoint) {
+    @content;
+  }
+}
