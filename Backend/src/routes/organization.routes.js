@@ -10,6 +10,7 @@ const { createInvitation, listInvitations, revokeInvitation } = require("../cont
 const { createProject, listProjects, getProject, updateProject } = require("../controllers/project.controller")
 const { createTask, listTasks, getTask, updateTask, deleteTask } = require("../controllers/task.controller")
 const {addDependency, removeDependency} = require('../controllers/task.controller')
+const { getOverview} = require("../controllers/getOverview.controller")
 
 const router = express.Router()
 
@@ -107,4 +108,10 @@ router.delete("/:orgId/projects/:projectId/tasks/:taskId", authUser, requireOrgM
 
 router.post("/:orgId/projects/:projectId/tasks/:taskId/dependencies", authUser, requireOrgMember, addDependency)
 router.delete("/:orgId/projects/:projectId/tasks/:taskId/dependencies/:depId", authUser, requireOrgMember, removeDependency)
+
+/**
+ * GET/api/organizations/:orgId/overview
+ */
+router.get("/:orgId/overview", authUser, requireOrgMember, getOverview)
+
 module.exports = router

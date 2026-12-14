@@ -2,6 +2,15 @@
 @use "../../styles/variables" as *;
 
 .dash {
+    .stat {
+    .stat-label { margin: 0 0 0.5rem; font-size: 0.8rem; color: $muted; }
+    .stat-value { margin: 0; font-size: 2rem; font-weight: 700; color: $text; }
+    .stat-value.danger { color: #f87171; }
+    .stat-value.warn { color: #facc15; }
+    .stat-hint { margin: 0.4rem 0 0; font-size: 0.75rem; color: $muted; }
+  }
+
+  .overview-list { margin-top: 1.5rem; h3 { margin-bottom: 1rem; } a { color: $text; &:hover { color: $orange; } } }
     .blocked-note { margin-top: 0.25rem; font-size: 0.75rem; color: #f87171; }
 
   .row-actions { display: flex; gap: 0.5rem; }
