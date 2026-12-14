@@ -53,3 +53,28 @@ export async function deleteTask(orgId, projectId, taskId) {
         throw err
     }
 }
+export async function addDependency(orgId, projectId, taskId, dependsOn) {
+    try {
+        const response = await axios.post(
+            `${base(orgId, projectId)}/${taskId}/dependencies`,
+            { dependsOn },
+            { withCredentials: true }
+        )
+        return response.data // { task }
+    } catch (err) {
+        console.log(err);
+        throw err
+    }
+}
+export async function removeDependency(orgId, projectId, taskId, depId) {
+    try {
+        const response = await axios.delete(
+            `${base(orgId, projectId)}/${taskId}/dependencies/${depId}`,
+            { withCredentials: true }
+        )
+        return response.data // { task }
+    } catch (err) {
+        console.log(err);
+        throw err
+    }
+}

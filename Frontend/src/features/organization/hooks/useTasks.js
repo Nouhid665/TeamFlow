@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useOrg } from "./useOrg";
 import { getProject } from "../../../api/project.api";
-import { listTasks, createTask, updateTask, deleteTask } from "../../../api/task.api";
+import { listTasks, createTask, updateTask, deleteTask, addDependency, removeDependency } from "../../../api/task.api";
 
 export const useTasks = (projectId, filters) => {
   const { activeOrg } = useOrg();
@@ -57,6 +57,7 @@ export const useTasks = (projectId, filters) => {
 
   const refresh = () => setReloadKey((k) => k + 1);
 
+  // helper function which are gonna use in every func. when needed
   const run = async (fn, fallback) => {
     try {
       await fn();
@@ -73,6 +74,10 @@ export const useTasks = (projectId, filters) => {
     run(() => updateTask(orgId, projectId, taskId, updates), "Could not update task");
   const handleDelete = (taskId) =>
     run(() => deleteTask(orgId, projectId, taskId), "Could not delete task");
+  const handleAddDep = (taskId, depId) =>
+    run(() => addDependency(orgId, projectId, taskId, depId), "Could not add dependency");
+  const handleRemoveDep = (taskId, depId) =>
+    run(() => removeDependency(orgId, projectId, taskId, depId), "Could not remove dependency");
 
-  return { project, tasks, loading, error, handleCreate, handleUpdate, handleDelete };
+  return { project, tasks, loading, error, handleCreate, handleUpdate, handleDelete, handleAddDep, handleRemoveDep };
 };

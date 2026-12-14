@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { useOrg } from "../../organization/hooks/useOrg";
@@ -19,8 +19,10 @@ const ProjectDetail = () => {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState(""); // applied on submit, so we don't fetch on every keystroke
+  const [openDeps, setOpenDeps] = useState(null); // taskId whose panel is open
 
-  const { project, tasks, loading, error, handleCreate, handleUpdate, handleDelete } =
+
+  const { project, tasks, loading, error, handleCreate, handleUpdate, handleDelete, handleAddDep, handleRemoveDep } =
     useTasks(projectId, { status: statusFilter, priority: priorityFilter, q });
 
   const [title, setTitle] = useState("");
@@ -63,6 +65,17 @@ const ProjectDetail = () => {
     const result = await handleDelete(t._id);
     if (!result.ok) setActionError(result.message);
   };
+  const onAddDep = async (taskId, depId) => {
+    if (!depId) return;
+    setActionError("");
+    const result = await handleAddDep(taskId, depId);
+    if (!result.ok) setActionError(result.message);
+  };
+  const onRemoveDep = async (taskId, depId) => {
+    setActionError("");
+    const result = await handleRemoveDep(taskId, depId);
+    if (!result.ok) setActionError(result.message);
+  }
 
   const onSearch = (e) => { e.preventDefault(); setQ(searchInput.trim()); };
 
@@ -135,37 +148,91 @@ const ProjectDetail = () => {
             </thead>
             <tbody>
               {tasks.map((t) => (
-                <tr key={t._id}>
-                  <td>{t.title}</td>
-                  <td><span className={`badge badge-${t.priority}`}>{t.priority}</span></td>
-                  <td>
-                    {canEditStatus(t) ? (
-                      <select className="select" value={t.status}
-                        onChange={(e) => onUpdate(t._id, { status: e.target.value })}>
-                        {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-                      </select>
-                    ) : (
-                      <span className="badge">{label(t.status)}</span>
-                    )}
-                  </td>
-                  <td>
-                    {canEditDetails(t) ? (
-                      <select className="select" value={t.assignee || ""}
-                        onChange={(e) => onUpdate(t._id, { assignee: e.target.value || null })}>
-                        <option value="">Unassigned</option>
-                        {members.map((m) => <option key={m.userId} value={m.userId}>{m.username}</option>)}
-                      </select>
-                    ) : (
-                      nameOf(t.assignee)
-                    )}
-                  </td>
-                  <td>{t.deadline ? new Date(t.deadline).toLocaleDateString() : "—"}</td>
-                  <td>
-                    {canEditDetails(t) && (
-                      <button className="btn btn-light btn-sm" onClick={() => onDelete(t)}>Delete</button>
-                    )}
-                  </td>
-                </tr>
+                <Fragment key={t._id}>
+                  <tr>
+                    <td>
+                      {t.title}
+                      {t.isBlocked && (
+                        <div className="blocked-note">
+                          Blocked by: {t.blockedBy.map((b) => b.title).join(", ")}
+                        </div>
+                      )}
+                    </td>
+                    <td><span className={`badge badge-${t.priority}`}>{t.priority}</span></td>
+                    <td>
+                      {canEditStatus(t) ? (
+                        <select className="select" value={t.status}
+                          onChange={(e) => onUpdate(t._id, { status: e.target.value })}>
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s} disabled={t.isBlocked && s !== "TODO"}>
+                              {label(s)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="badge">{label(t.status)}</span>
+                      )}
+                    </td>
+                    <td>
+                      {canEditDetails(t) ? (
+                        <select className="select" value={t.assignee || ""}
+                          onChange={(e) => onUpdate(t._id, { assignee: e.target.value || null })}>
+                          <option value="">Unassigned</option>
+                          {members.map((m) => <option key={m.userId} value={m.userId}>{m.username}</option>)}
+                        </select>
+                      ) : (
+                        nameOf(t.assignee)
+                      )}
+                    </td>
+                    <td>{t.deadline ? new Date(t.deadline).toLocaleDateString() : "—"}</td>
+                    <td className="row-actions">
+                      <button className="btn btn-light btn-sm"
+                        onClick={() => setOpenDeps(openDeps === t._id ? null : t._id)}>
+                        Dependencies ({t.dependsOn.length})
+                      </button>
+                      {canEditDetails(t) && (
+                        <button className="btn btn-light btn-sm" onClick={() => onDelete(t)}>Delete</button>
+                      )}
+                    </td>
+                  </tr>
+
+                  {openDeps === t._id && (
+                    <tr className="deps-row">
+                      <td colSpan={6}>
+                        <strong>Depends on:</strong>
+                        {t.dependsOn.length === 0 ? (
+                          <span className="muted"> nothing</span>
+                        ) : (
+                          <ul className="deps-list">
+                            {t.dependsOn.map((depId) => {
+                              const dep = tasks.find((x) => x._id === depId);
+                              return (
+                                <li key={depId}>
+                                  {dep ? dep.title : "(task in another view)"}
+                                  {dep && <span className="badge">{label(dep.status)}</span>}
+                                  {canEditDetails(t) && (
+                                    <button className="btn btn-light btn-sm"
+                                      onClick={() => onRemoveDep(t._id, depId)}>Remove</button>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+
+                        {canEditDetails(t) && (
+                          <select className="select" value=""
+                            onChange={(e) => onAddDep(t._id, e.target.value)}>
+                            <option value="">+ Add prerequisite...</option>
+                            {tasks
+                              .filter((x) => x._id !== t._id && !t.dependsOn.includes(x._id))
+                              .map((x) => <option key={x._id} value={x._id}>{x.title}</option>)}
+                          </select>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>
