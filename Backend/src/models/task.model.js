@@ -20,6 +20,7 @@ const taskSchema = new mongoose.Schema(
     assignee: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
     deadline: { type: Date },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
+    dependsOn: [{ type: mongoose.Schema.Types.ObjectId, ref: "task" }],
   },
   { timestamps: true }
 )
@@ -28,6 +29,7 @@ const taskSchema = new mongoose.Schema(
 taskSchema.index({ organization: 1, project: 1, status: 1 })
 
 taskSchema.index({ organization: 1, assignee: 1, status: 1 })
+taskSchema.index({ dependsOn: 1 });
 
 const taskModel = mongoose.model("task", taskSchema)
 module.exports = taskModel
